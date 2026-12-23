@@ -6,17 +6,32 @@ const STORAGE_KEYS = {
   transactions: 'fincontrol_transactions',
 };
 
-function loadFromStorage<T>(key: string, fallback: T): T {
+function generateId(): string {
+  if (typeof crypto !== 'undefined' && typeof crypto.randomUUID === 'function') {
+    return crypto.randomUUID();
+  }
+
+  return `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}-${Math.random().toString(36).slice(2)}`;
+}
+
+function loadFromStorage<T>(key: string, fallback: T[]): T[] {
   try {
     const stored = localStorage.getItem(key);
     if (stored) {
-      const parsed = JSON.parse(stored);
+      const parsed: unknown = JSON.parse(stored);
+      if (!Array.isArray(parsed)) return fallback;
+
       // Reconverte strings de data para objetos Date
-      return parsed.map((item: any) => ({
-        ...item,
-        createdAt: new Date(item.createdAt),
-        date: item.date ? new Date(item.date) : undefined,
-      }));
+      return parsed.map((item) => {
+        if (typeof item !== 'object' || item === null) return item as T;
+
+        const record = item as Record<string, unknown>;
+        return {
+          ...record,
+          createdAt: record.createdAt ? new Date(record.createdAt as string | number | Date) : new Date(),
+          date: record.date ? new Date(record.date as string | number | Date) : undefined,
+        } as unknown as T;
+      });
     }
   } catch (e) {
     console.error(`Erro ao carregar ${key}:`, e);
@@ -65,7 +80,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const addAccount = useCallback((account: Omit<BankAccount, 'id' | 'createdAt'>) => {
     const newAccount: BankAccount = {
       ...account,
-      id: crypto.randomUUID(),
+      id: generateId(),
       createdAt: new Date(),
     };
     setAccounts(prev => [...prev, newAccount]);
@@ -79,7 +94,7 @@ export function FinanceProvider({ children }: { children: React.ReactNode }) {
   const addTransaction = useCallback((transaction: Omit<Transaction, 'id' | 'createdAt'>) => {
     const newTransaction: Transaction = {
       ...transaction,
-      id: crypto.randomUUID(),
+      id: generateId(),
       createdAt: new Date(),
     };
     setTransactions(prev => [...prev, newTransaction]);

@@ -31,10 +31,13 @@ export function AddAccountDialog() {
     e.preventDefault();
     if (!bankName.trim() || !balance) return;
 
+    const parsedBalance = Number(balance.replace(',', '.'));
+    if (!Number.isFinite(parsedBalance)) return;
+
     addAccount({
       bankName: bankName.trim(),
       type,
-      balance: parseFloat(balance),
+      balance: parsedBalance,
     });
 
     setBankName('');
